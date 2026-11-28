@@ -11,6 +11,7 @@ from django_contentdb.models import ContentTypePermission as ContentTypePermissi
 get_content_action = {
     "create": Action.CREATE,
     "update": Action.UPDATE,
+    "partial_update": Action.UPDATE,
     "destroy": Action.DELETE,
     "published": Action.PUBLISH,
     "list": Action.VIEW,
@@ -26,9 +27,9 @@ class ContentTypePermission(BasePermission):
         if user.is_superuser:
             return True
         else:
-            if view.action not in get_content_action:
-                raise Exception(f"Action {view.action} not found in possible get_content_actions.")
-            action = get_content_action[view.action]
+            action = get_content_action.get(view.action)
+            if action is None:
+                return False
             content_type_slug = view.kwargs.get("content_type", None)
             permission_exists = ContentTypePermissionModel.objects.filter(
                 (Q(user=user) | Q(group__user=user)), content_type__slug=content_type_slug, action=action
