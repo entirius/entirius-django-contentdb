@@ -87,36 +87,39 @@ class DraftContentSerializer(ContentSerializer):
         return instance
 
     def update(self, instance, validated_data):
-        instance.content = validated_data["content"]
-        instance.meta = validated_data["meta"]
-        instance.extension = validated_data["extension"]
+        # A field missing from validated_data (PATCH) keeps its stored value.
+        draft_data = validated_data.get("draft", {})
+        instance.content = validated_data.get("content", instance.content)
+        instance.meta = validated_data.get("meta", instance.meta)
+        instance.extension = validated_data.get("extension", instance.extension)
 
         # Category
-        category = validated_data.get("category", None)
-        instance.category = category
+        instance.category = validated_data.get("category", instance.category)
 
-        access_rights_levels = validated_data.get("draft", {}).get("access_rights", None)
+        access_rights_levels = draft_data.get("access_rights", None)
         instance.save()
-        instance.attributes.clear()
-        instance.attributes.add(*validated_data["attributes"])
-        instance.draft.name = validated_data["draft"]["name"]
-        if validated_data["draft"]["language"] is not None:
-            instance.draft.language = validated_data["draft"]["language"]
-        instance.draft.routes.clear()
-        instance.draft.routes.add(*validated_data["draft"]["routes"])
-        access_rights_objects = []
-        if access_rights_levels is not None:
-            for level in access_rights_levels:
+        if "attributes" in validated_data:
+            instance.attributes.clear()
+            instance.attributes.add(*validated_data["attributes"])
+        instance.draft.name = draft_data.get("name", instance.draft.name)
+        if draft_data.get("language") is not None:
+            instance.draft.language = draft_data["language"]
+        if "routes" in draft_data:
+            instance.draft.routes.clear()
+            instance.draft.routes.add(*draft_data["routes"])
+        if access_rights_levels is not None or not self.partial:
+            access_rights_objects = []
+            for level in access_rights_levels or []:
                 access_rights, is_created = AccessRights.objects.get_or_create(access_level=str(level))
                 access_rights_objects.append(access_rights)
-        instance.draft.access_rights.set(access_rights_objects)
+            instance.draft.access_rights.set(access_rights_objects)
 
-        channel_idxs = validated_data.get("draft", {}).get("channels", None)
+        channel_idxs = draft_data.get("channels", None)
         if channel_idxs is not None:
             instance.draft.channels.set(channel_idxs)
 
-        author_uids = validated_data.get("draft", {}).get("author_uids", None)
-        co_author_uids = validated_data.get("draft", {}).get("co_author_uids", None)
+        author_uids = draft_data.get("author_uids", None)
+        co_author_uids = draft_data.get("co_author_uids", None)
         if author_uids is not None or co_author_uids is not None:
             from django_contentdb.services.author_service import set_draft_authors
 
