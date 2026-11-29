@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.3.4 — 2026-11-29
 
 ### Fixed
 
