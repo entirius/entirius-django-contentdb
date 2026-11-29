@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.3.4 — 2026-11-29
+
+### Fixed
+
+- v1 admin API: PATCH follows the update permission of the content type, so an editor with an update grant can
+  PATCH a draft. An action the content-type permission does not know answers 403 (it answered 500 before).
+- v1 admin API: PATCH on a draft keeps the fields it does not send (it answered 500 for a body without every field);
+  PUT works as before.
+
 ## 5.3.3 — 2026-11-18
 
 ### Security
